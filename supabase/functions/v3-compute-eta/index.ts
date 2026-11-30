@@ -532,7 +532,7 @@ Deno.serve(async (req) => {
     // Standstill kazna se NE čita iz payload-a — akumulira se server-side
     // u v3_vozac_location (vidi computeAndPersistStandstill), posle provere
     // da je vozač stvarno krenuo (polazak u Belgrade lokalnom vremenu).
-    const polazakLocal = `${activeDatumIso}T${activeVemme}:00`;
+    const polazakLocal = `${activeDatumIso}T${activeVreme}:00`;
     const departureReached = belgradeNowString() >= polazakLocal;
 
     // ETA retention (55 min) brise pg_cron cleanup_eta_results — ovde se ne radi
@@ -642,7 +642,7 @@ Deno.serve(async (req) => {
         .eq("datum", activeDatumIso);
       const hasActivePassengers = (terminRows ?? []).some(
         (r: any) =>
-          normalizeTime(r?.polazak_at) === activeVemme &&
+          normalizeTime(r?.polazak_at) === activeVreme &&
           !r?.pokupljen_at &&
           !r?.otkazano_at,
       );
