@@ -2,6 +2,7 @@
 import 'dart:io';
 
 import 'package:android_intent_plus/android_intent.dart';
+import 'package:firebase_core/firebase_core.dart';
 import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -61,17 +62,34 @@ class V3RolePermissionService {
 
   static bool _pushGateShowing = false;
 
+  /// Firebase mora biti inicijalizovan pre FirebaseMessaging poziva —
+  /// `FirebaseMessaging.instance` baca `[core/no-app]` kad Firebase.apps
+  /// nije popunjen (npr. init u main() timeout-ovao na sporom prvom
+  /// pokretanju). Bez ovoga bi se ispod catch-ova propagiralo kao
+  /// "permission odobren" i zahtev bi se tiho preskočio.
+  static Future<void> _ensureFirebaseInitialized() async {
+    if (!Platform.isIOS || Firebase.apps.isNotEmpty) return;
+    try {
+      await Firebase.initializeApp();
+    } catch (e) {
+      debugPrint('[Permissions] Firebase init greška: $e');
+    }
+  }
+
   /// true samo ako je push permission odobren (iOS provisional/ephemeral = isključeno).
+  /// Izuzetak se NE tretira kao "odobreno" — nepoznato stanje ide dalje na
+  /// requestPermission, koji će sam prijaviti grešku ako Firebase ne radi.
   static Future<bool> isPushPermissionGranted() async {
     try {
       if (Platform.isIOS) {
+        await _ensureFirebaseInitialized();
         final s = await FirebaseMessaging.instance.getNotificationSettings();
         return s.authorizationStatus == AuthorizationStatus.authorized;
       }
       return (await Permission.notification.status).isGranted;
     } catch (e) {
       debugPrint('[Permissions] isPushPermissionGranted greška: $e');
-      return true; // fail-open: ne blokiraj app na grešku servisa
+      return false;
     }
   }
 
@@ -87,6 +105,7 @@ class V3RolePermissionService {
       // Sistemski request samo dok status nije "denied" — na iOS denied više
       // nikad ne prikazuje dijalog, jedini put je Settings.
       if (Platform.isIOS) {
+        await _ensureFirebaseInitialized();
         final s = await FirebaseMessaging.instance.getNotificationSettings();
         if (s.authorizationStatus == AuthorizationStatus.notDetermined) {
           await FirebaseMessaging.instance.requestPermission(
@@ -119,12 +138,23 @@ class V3RolePermissionService {
 
   /// Re-check na resume: gate samo kad je korisnik aktivno odbio/ugasio
   /// dozvolu u Settings (iOS denied / Android permanentlyDenied).
-  /// notDetermined rešava login flow kroz OS request.
+  /// iOS notDetermined = sistemski dijalog jos nije ni prikazan (npr. login
+  /// request se tiho preskocio zbog fail-open putanje) — pokusaj ponovo;
+  /// iOS prikazuje alert dok god nikad nije odgovoreno.
   static Future<void> promptPushGateIfNeeded(BuildContext context) async {
     if (!context.mounted) return;
     try {
       if (Platform.isIOS) {
+        await _ensureFirebaseInitialized();
         final s = await FirebaseMessaging.instance.getNotificationSettings();
+        if (s.authorizationStatus == AuthorizationStatus.notDetermined) {
+          await FirebaseMessaging.instance.requestPermission(
+            alert: true,
+            badge: true,
+            sound: true,
+          );
+          return;
+        }
         if (s.authorizationStatus != AuthorizationStatus.denied) return;
       } else {
         final status = await Permission.notification.status;
