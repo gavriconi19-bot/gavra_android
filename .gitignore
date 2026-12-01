@@ -121,6 +121,8 @@ mcp.json
 
 # Workspace temp/debug artifacts
 temp_index.ts
+*_tmp.json
+nul
 google-play-mcp/temp_key.pem
 debug_ios.txt
 debug_output.txt
