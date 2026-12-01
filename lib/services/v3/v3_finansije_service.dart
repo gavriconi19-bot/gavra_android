@@ -1,4 +1,4 @@
-import 'dart:convert';
+﻿import 'dart:convert';
 
 import 'package:flutter/foundation.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
@@ -2553,7 +2553,23 @@ class V3FinansijeService {
     return result;
   }
 
+  /// Arhiva svih realizovanih i otkazanih vožnji iz `v3_finansije` JSON
+  /// kolona (svi putnici, svi meseci) — trajna evidencija koja preživljava
+  /// nedeljno brisanje `v3_operativna_nedelja`. Parse ide kroz iste
+  /// memoizovane Expando keševe kao per-putnik helperi.
+  static ({List<Map<String, dynamic>> realizovane, List<Map<String, dynamic>> otkazane})
+      getVoznjeArhivu() {
+    final realizovane = <Map<String, dynamic>>[];
+    final otkazane = <Map<String, dynamic>>[];
+    for (final row in V3MasterRealtimeManager.instance.getCache('v3_finansije').values) {
+      realizovane.addAll(_readRealizovaneVoznje(row));
+      otkazane.addAll(_readOtkazaneVoznje(row));
+    }
+    return (realizovane: realizovane, otkazane: otkazane);
+  }
+
   /// Vraća све реализоване воžње из једног финансијског реда са парсираним датумом.
+
   static List<({DateTime datum, String? pokupljenBy, String? grad, String? vreme})> getRealizovaneVoznjeFromRow(
       Map<String, dynamic> row) {
     final raw = row[_realizovaneVoznjeKey];

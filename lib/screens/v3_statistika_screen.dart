@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../globals.dart';
 import '../l10n/app_translations.dart';
 import '../services/realtime/v3_master_realtime_manager.dart';
+import '../services/v3/v3_finansije_service.dart';
 import '../services/v3_locale_manager.dart';
 import '../theme.dart';
 import '../utils/v3_belgrade_time.dart';
@@ -21,10 +22,12 @@ class _StatTr {
 
 enum _Grupisanje { dan, nedelja, mesec, godina }
 
-/// Admin ekran sa statistikama. Prva metrika: broj prevezenih putnika
-/// (red u v3_operativna_nedelja sa postavljenim `pokupljen_at`),
+/// Admin ekran sa statistikama. Prva metrika: broj prevezenih putnika,
 /// grupisan po danima, nedeljama, mesecima ili godinama.
-/// Otkazani redovi (otkazano_at) se posebno prikazuju i ne računaju se.
+/// Glavni izvor je trajna arhiva u `v3_finansije` (`realizovane_voznje_json`
+/// i `otkazane_voznje_json`) — `v3_operativna_nedelja` se subotom briše,
+/// pa istorija iz nje ne bi preživela. Operativna keš se koristi samo kao
+/// dopuna za tekuću nedelju (dedupe po `operativna_id`).
 class V3StatistikaScreen extends StatefulWidget {
   const V3StatistikaScreen({super.key});
 
@@ -66,30 +69,85 @@ class _V3StatistikaScreenState extends State<V3StatistikaScreen> {
     final from = _periodDana > 0 ? today.subtract(Duration(days: _periodDana - 1)) : null;
 
     final poDanu = <String, _DanStat>{};
-    for (final row in V3MasterRealtimeManager.instance.operativnaNedeljaCache.values) {
-      final datumIso = V3BelgradeTime.parseIsoDatePart(row['datum']?.toString());
-      if (datumIso.isEmpty) continue;
-      final datum = V3BelgradeTime.parseDatum(datumIso);
-      if (datum == null) continue;
-      if (from != null && datum.isBefore(from)) continue;
-      if (datum.isAfter(today)) continue; // budući termini nisu statistika
+    final seenOtkazano = <String>{};
+    final seenRealizovano = <String>{};
 
-      final grad = (row['grad']?.toString() ?? '').trim().toUpperCase();
-      if (_grad != 'SVI' && grad != _grad) continue;
+    // Arhiva je primarni izvor. Otkazivanje ima prioritet nad realizacijom
+    // istog operativna_id (isto pravilo kao na operativna redu).
+    final arhiva = V3FinansijeService.getVoznjeArhivu();
+    final otkazaniOpIds = <String>{
+      for (final o in arhiva.otkazane)
+        if ((o['operativna_id']?.toString() ?? '').trim().isNotEmpty)
+          o['operativna_id'].toString().trim(),
+    };
+
+    void ubaci({
+      required String? datumValue,
+      required String? gradValue,
+      required bool otkazano,
+      required String? opId,
+    }) {
+      final datum = V3BelgradeTime.parseDatum(datumValue);
+      if (datum == null) return;
+      final datumIso = V3BelgradeTime.toIsoDate(datum);
+
+      // Dedup po operativna_id pre filtera — isti id se ne broji dvaput
+      // (više finansijskih redova po putniku/mesecu + tekuća operativna).
+      final seen = otkazano ? seenOtkazano : seenRealizovano;
+      if (opId != null && opId.isNotEmpty && !seen.add(opId)) return;
+
+      if (from != null && datum.isBefore(from)) return;
+      if (datum.isAfter(today)) return; // budući termini nisu statistika
+
+      final grad = (gradValue ?? '').trim().toUpperCase();
+      if (_grad != 'SVI' && grad != _grad) return;
 
       final stat = poDanu.putIfAbsent(datumIso, () => _DanStat(datum: datum));
-      if (V3StatusPolicy.isTimestampSet(row['otkazano_at'])) {
+      if (otkazano) {
         stat.otkazani++;
-        continue;
+        return;
       }
-      if (V3StatusPolicy.isTimestampSet(row['pokupljen_at'])) {
-        stat.prevezeni++;
-        if (grad == 'BC') {
-          stat.bc++;
-        } else if (grad == 'VS') {
-          stat.vs++;
-        }
+      stat.prevezeni++;
+      if (grad == 'BC') {
+        stat.bc++;
+      } else if (grad == 'VS') {
+        stat.vs++;
       }
+    }
+
+    for (final o in arhiva.otkazane) {
+      ubaci(
+        datumValue: o['datum']?.toString(),
+        gradValue: o['grad']?.toString(),
+        otkazano: true,
+        opId: o['operativna_id']?.toString(),
+      );
+    }
+    for (final r in arhiva.realizovane) {
+      final opId = (r['operativna_id']?.toString() ?? '').trim();
+      if (opId.isNotEmpty && otkazaniOpIds.contains(opId)) continue;
+      ubaci(
+        datumValue: r['datum']?.toString(),
+        gradValue: r['grad']?.toString(),
+        otkazano: false,
+        opId: opId.isEmpty ? null : opId,
+      );
+    }
+
+    // Dopuna iz operativne (tekuća nedelja, uživo) — pokriva redove koji iz
+    // bilo kog razloga nisu stigli u arhivu; duplikati se odbacuju po id-u.
+    for (final row in V3MasterRealtimeManager.instance.operativnaNedeljaCache.values) {
+      final opId = (row['id']?.toString() ?? '').trim();
+      final jeOtkazano = V3StatusPolicy.isTimestampSet(row['otkazano_at']);
+      final jeRealizovano = !jeOtkazano && V3StatusPolicy.isTimestampSet(row['pokupljen_at']);
+      if (!jeOtkazano && !jeRealizovano) continue;
+      if (!jeOtkazano && opId.isNotEmpty && otkazaniOpIds.contains(opId)) continue;
+      ubaci(
+        datumValue: row['datum']?.toString(),
+        gradValue: row['grad']?.toString(),
+        otkazano: jeOtkazano,
+        opId: opId.isEmpty ? null : opId,
+      );
     }
 
     return poDanu.values.toList()..sort((a, b) => b.datum.compareTo(a.datum));
@@ -186,7 +244,8 @@ class _V3StatistikaScreenState extends State<V3StatistikaScreen> {
   Widget build(BuildContext context) {
     return StreamBuilder<int>(
       stream:
-          V3MasterRealtimeManager.instance.tablesRevisionStream(const <String>['v3_operativna_nedelja']),
+          V3MasterRealtimeManager.instance
+              .tablesRevisionStream(const <String>['v3_operativna_nedelja', 'v3_finansije']),
       builder: (context, _) {
         final grupe = _groupStats(_computeDayStats());
         final ukupno = grupe.fold<int>(0, (s, g) => s + g.prevezeni);
