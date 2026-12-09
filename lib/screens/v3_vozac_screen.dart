@@ -951,6 +951,7 @@ class _V3VozacScreenState extends State<V3VozacScreen> with WidgetsBindingObserv
         _PutnikEntry(
           putnik: putnik,
           entry: entry,
+          rowId: entryId,
         ),
       );
     }
@@ -1877,9 +1878,14 @@ class _V3VozacScreenState extends State<V3VozacScreen> with WidgetsBindingObserv
   // ── SliverAnimatedList sync ──────────────────────────────────────────
 
   /// Kljuc kartice — operativna id kad postoji, inace putnik id.
+  /// MORA biti jedinstven po redu: isti putnik.id sme da se pojavi u vise
+  /// redova (duplikate smo videli u produkciji — isti ValueKey na vise
+  /// elemenata korumpira SliverAnimatedList i paint puca na svakom frejmu).
   String _animItemKey(_PutnikEntry item) {
     final entryId = item.entry?.id ?? '';
-    return entryId.isNotEmpty ? 'e:$entryId' : 'p:${item.putnik.id}';
+    if (entryId.isNotEmpty) return 'e:$entryId';
+    if (item.rowId.isNotEmpty) return 'e:${item.rowId}';
+    return 'p:${item.putnik.id}';
   }
 
   int _animIndexOf(String key, int start) {
@@ -1997,10 +2003,14 @@ class _V3VozacScreenState extends State<V3VozacScreen> with WidgetsBindingObserv
     Animation<double> animation,
   ) {
     final delayMs = _cascadeDelays[_animItemKey(pz)] ?? 0;
+    final itemKey = _animItemKey(pz);
     return SizeTransition(
       // Key na najspoljnijem widgetu — findChildIndexCallback ga koristi
       // da odrzi element (i state kartice) prilikom promene pozicije.
-      key: ValueKey(pz.putnik.id),
+      // Jedinstven po operativnom redu (e:entryId), NE po putnik.id — isti
+      // putnik moze imati vise redova na slotu; dupli ValueKey je zaglavljivao
+      // ekran (elementi se pregaze -> paint NPE na svakom frejmu).
+      key: ValueKey(itemKey),
       sizeFactor: CurvedAnimation(parent: animation, curve: Curves.easeOutCubic),
       child: FadeTransition(
         opacity: animation.drive(CurveTween(curve: Curves.easeOut)),
@@ -2012,7 +2022,7 @@ class _V3VozacScreenState extends State<V3VozacScreen> with WidgetsBindingObserv
           child: V3FadeSlideIn(
             delay: Duration(milliseconds: delayMs),
             child: V3PutnikCard(
-              key: ValueKey(pz.putnik.id),
+              key: ValueKey(itemKey),
               putnik: pz.putnik,
               entry: pz.entry,
               redniBroj: _redniBrojForIndex(index),
@@ -2123,7 +2133,7 @@ class _V3VozacScreenState extends State<V3VozacScreen> with WidgetsBindingObserv
                                   findChildIndexCallback: (key) {
                                     if (key is! ValueKey<String>) return null;
                                     final idx = _animPutnici.indexWhere(
-                                      (pz) => pz.putnik.id == key.value,
+                                      (pz) => _animItemKey(pz) == key.value,
                                     );
                                     return idx == -1 ? null : idx;
                                   },
@@ -2402,7 +2412,12 @@ class _V3VozacScreenState extends State<V3VozacScreen> with WidgetsBindingObserv
 class _PutnikEntry {
   final V3Putnik putnik;
   final V3OperativnaNedeljaEntry? entry;
-  const _PutnikEntry({required this.putnik, this.entry});
+
+  /// Operativna row id cuva se i kad [entry] nije resolve-ovan (cache miss) —
+  /// potreban za jedinstven kljuc kartice: isti putnik moze imati vise redova
+  /// na istom slotu pa [putnik.id] nije dovoljno jedinstven za AnimatedList.
+  final String rowId;
+  const _PutnikEntry({required this.putnik, this.entry, this.rowId = ''});
 }
 
 // ─── CHANGE PIN DIALOG ──────────────────────────────────────────────────────

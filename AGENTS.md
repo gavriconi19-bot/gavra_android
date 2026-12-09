@@ -500,6 +500,19 @@ truth za bazu i backend. Cloud Supabase projekat se vise ne koristi.
   mestoPonuda. Optimisticki kes u v3_putnik_profil_screen usklagjen:
   reject zadrzava alternativa_offered_at + updated_by=created_by, accept
   upisuje updated_by. flutter analyze: 0 issues.
+- App-side (2026-12-09 — vozac screen zamrzavanje): SliverAnimatedList se
+  korumpirao kad je isti putnik.id imao VISE redova na slotu (vidjeno 3x
+  "Jovan Todorović" na jednom terminu) — sva tri elementa su imala isti
+  `ValueKey(putnik.id)`, `findChildIndexCallback` ih je mapirao na isti
+  index -> elementi se pregaze u `_childElements`, "siroce" render
+  objekat ostane bez `layoutOffset` pa `RenderSliverMultiBoxAdaptor.paint`
+  baca `Null check operator used on a null value` (childScrollOffset!)
+  u SVAKOM frejmu -> ekran zamrzne sa praznom rupom umesto kartice.
+  Fix: `_animItemKey` je sada jedinstven po operativnom redu (e:entryId,
+  uz novi `rowId` u `_PutnikEntry` koji se cuva i kad entry nije
+  resolve-ovan); ValueKey na SizeTransition/V3PutnikCard +
+  findChildIndexCallback koriste `_animItemKey` umesto putnik.id.
+  flutter analyze: 0 issues.
 
 ## Release (GitHub Actions)
 
