@@ -15,6 +15,10 @@ class V3Zahtev {
   final DateTime? createdAt;
   final DateTime? updatedAt;
   final String? createdBy;
+  final String? updatedBy;
+  final DateTime? scheduledAt;
+  final DateTime? alternativaOfferedAt;
+  final bool mestoPonuda;
 
   V3Zahtev({
     required this.id,
@@ -31,6 +35,10 @@ class V3Zahtev {
     this.createdAt,
     this.updatedAt,
     this.createdBy,
+    this.updatedBy,
+    this.scheduledAt,
+    this.alternativaOfferedAt,
+    this.mestoPonuda = false,
   });
 
   factory V3Zahtev.fromJson(Map<String, dynamic> json) {
@@ -51,6 +59,10 @@ class V3Zahtev {
       createdAt: V3BelgradeTime.parseTs(json['created_at'] as String?),
       updatedAt: V3BelgradeTime.parseTs(json['updated_at'] as String?),
       createdBy: json['created_by'] as String?,
+      updatedBy: json['updated_by'] as String?,
+      scheduledAt: V3BelgradeTime.parseTs(json['scheduled_at'] as String?),
+      alternativaOfferedAt: V3BelgradeTime.parseTs(json['alternativa_offered_at'] as String?),
+      mestoPonuda: json['mesto_ponuda'] as bool? ?? false,
     );
   }
 

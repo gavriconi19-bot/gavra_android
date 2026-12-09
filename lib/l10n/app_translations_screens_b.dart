@@ -1272,6 +1272,13 @@ const Map<String, Map<String, Map<String, String>>> _screensB = {
       'de': 'Fahrgast',
       'zh': '乘客'
     },
+    'dodeljenTermin': {
+      'sr': 'dodeljen termin',
+      'en': 'assigned slot',
+      'ru': 'назначенный слот',
+      'de': 'zugewiesener Termin',
+      'zh': '分配的时段'
+    },
   },
   'smsLoginScreen': {
     'nemaSacuvanihPodataka': {
@@ -1813,6 +1820,13 @@ const Map<String, Map<String, Map<String, String>>> _screensB = {
       'ru': 'Ученик',
       'de': 'Schüler',
       'zh': '学生'
+    },
+    'dodeljenTermin': {
+      'sr': 'dodeljen termin',
+      'en': 'assigned slot',
+      'ru': 'назначенный слот',
+      'de': 'zugewiesener Termin',
+      'zh': '分配的时段'
     },
   },
   'vozacPazarPopup': {
@@ -2564,6 +2578,13 @@ const Map<String, Map<String, Map<String, String>>> _screensB = {
       'ru': 'ожидает ответа...',
       'de': 'wartet auf Antwort...',
       'zh': '等待回复...'
+    },
+    'dodeljenTermin': {
+      'sr': 'dodeljen termin',
+      'en': 'assigned slot',
+      'ru': 'назначенный слот',
+      'de': 'zugewiesener Termin',
+      'zh': '分配的时段'
     },
   },
   'statistikaScreen': {

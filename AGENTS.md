@@ -473,6 +473,33 @@ truth za bazu i backend. Cloud Supabase projekat se vise ne koristi.
   `v3_find_termins_for_auto_prepare` imaju anon EXECUTE — seed pise u
   kapacitete, find je STABLE read-only;obe su posledica allow-all RLS
   modela (anon key + custom PIN), ne novi problem.
+- `20261209000000_zahtev_decision_trace.sql` = trace-abilnost odluke nad
+  zahtevom (monitoring ekrani). `fn_v3_alternativa_action` sada upisuje
+  `updated_by = created_by` na SVIM putnikovim granama (reject
+  alternativa/mesto, accept alternativa/mesto/upgrade) — updated_by =
+  pravi poslednji akter. Sve expiry putanje (inline expiry, cron
+  `expire_unanswered_alternativa_10m`, selected_slot_past) ZADRZAVAJU
+  `alternativa_offered_at` kao marker "bila je ponuda" (pre/posle se
+  ciste). Matrica za 'odbijeno': updated_by=sistem + offered_at NULL =
+  cron odbio; sistem + offered_at NOT NULL = ponuda istekla;
+  updated_by=created_by = putnik odbio; drugi auth id = admin/vozac.
+  Primenjeno docker exec psql + schema_migrations insert. Verifikovano
+  rollback testom T1–T4 (reject->putnik+offered, expiry->sistem+offered,
+  cron expiry->sistem+offered, accept->putnik+polazak).
+- App-side (isti commit): monitoring kartice zahteva (radnici/ucenici/
+  dnevni) dobile ljubicasti badge "🕐 dodeljen termin: HH:MM" kad se
+  odobreni polazak_at razlikuje od trazenog (istekli pattern sa posiljke
+  ekrana) + nov prevod `dodeljenTermin` u 3 namespace-a.
+  `V3ZahtevTimelapseWidget` (zajednicki widget svih zahtev ekrana) sada
+  dodaje origin sufiks na timelapse liniju: '✅ kron' (cron odobrio),
+  '✅ alt→HH:MM' (prihvacena alternativa), '✅ <ime>' (dodao admin/vozac
+  preko fn_v3_vozac_putnik_upsert — updated_by=njegov auth id),
+  '⛔ putnik/sistem/<ime>', '❌ kron/ponuda istekla/<ime>', '🎟' (aktivna
+  mesto_ponuda); 'obrada' prikazuje 'kron ≈HH:MM' iz scheduled_at.
+  V3Zahtev model dobio updatedBy/scheduledAt/alternativaOfferedAt/
+  mestoPonuda. Optimisticki kes u v3_putnik_profil_screen usklagjen:
+  reject zadrzava alternativa_offered_at + updated_by=created_by, accept
+  upisuje updated_by. flutter analyze: 0 issues.
 
 ## Release (GitHub Actions)
 
@@ -500,6 +527,13 @@ truth za bazu i backend. Cloud Supabase projekat se vise ne koristi.
   kontejnere, proverava Kong + reciklira Funnel :8443
 - `GavraOSRM_Autostart` / `GavraOSRM_Watchdog` — OSRM kontejner, proxy :8000,
   Funnel :443
+- Taskovi su `LogonType Interactive` (ne S4U — registracija trazi admin);
+  prozori su uklonjeni tako sto SVAKI task (ukljucujuci Backup i
+  Autostart) ide kroz `wscript.exe` + `run_hidden.vbs` (GUI subsystem ->
+  nema konzole/flash prozora; `-WindowStyle Hidden` kod powershell.exe
+  i dalje blesne conhost). Backup/Autostart su imali drugaciju ACL pa je
+  konverzija isla iz elevated shell-a (2026-12-08). osrm_watchdog
+  Invoke-FullStart takodje ide kroz wscript.
 
 ## Provere
 

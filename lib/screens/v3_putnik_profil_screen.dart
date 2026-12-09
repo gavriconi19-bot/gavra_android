@@ -1280,7 +1280,8 @@ class _V3PutnikProfilScreenState extends State<V3PutnikProfilScreen> with Widget
             mutated['status'] = 'odbijeno';
             mutated['alternativa_pre_at'] = null;
             mutated['alternativa_posle_at'] = null;
-            mutated['alternativa_offered_at'] = null;
+            // alternativa_offered_at ostaje — marker da je ponuda postojala
+            // (isti decision-trace kao fn_v3_alternativa_action na serveru).
           } else {
             mutated['status'] = 'odobreno';
             final selectedTime = (data['selected_time'] ?? '').toString().trim();
@@ -1291,6 +1292,8 @@ class _V3PutnikProfilScreenState extends State<V3PutnikProfilScreen> with Widget
             mutated['alternativa_posle_at'] = null;
             mutated['alternativa_offered_at'] = null;
           }
+          // Server upisuje updated_by=created_by na svim putnikovim akcijama.
+          mutated['updated_by'] = zahtev['created_by'];
           mutated['updated_at'] = V3BelgradeTime.nowIsoUtc();
           V3MasterRealtimeManager.instance.v3UpsertToCache('v3_zahtevi', mutated);
         }

@@ -280,6 +280,8 @@ class _MonitoringCardDaily extends StatelessWidget {
     final borderColor = style.borderColor;
     final statusLabel = style.label;
     final putnik = V3PutnikService.getPutnikById(zahtev.putnikId);
+    final trazenoVreme = V3BelgradeTime.normalizeToHHmm(zahtev.trazeniPolazakAt);
+    final odobrenoVreme = V3BelgradeTime.normalizeToHHmm(zahtev.polazakAt);
 
     return V3ContainerUtils.iconContainer(
       margin: const EdgeInsets.only(bottom: 8),
@@ -314,10 +316,25 @@ class _MonitoringCardDaily extends StatelessWidget {
                   ),
                   const SizedBox(height: 3),
                   Text(
-                    '${zahtev.grad} · ${V3BelgradeTime.normalizeToHHmm(zahtev.trazeniPolazakAt)} · ${V3DanHelper.label(zahtev.datum)} · ${zahtev.datum.day}.${zahtev.datum.month}.${zahtev.datum.year}.',
+                    '${zahtev.grad} · $trazenoVreme · ${V3DanHelper.label(zahtev.datum)} · ${zahtev.datum.day}.${zahtev.datum.month}.${zahtev.datum.year}.',
                     style: const TextStyle(color: Colors.white54, fontSize: 12),
                   ),
                   V3ZahtevTimelapseWidget(zahtev: zahtev),
+                  if (odobrenoVreme.isNotEmpty && odobrenoVreme != trazenoVreme)
+                    Padding(
+                      padding: const EdgeInsets.only(top: 4),
+                      child: V3ContainerUtils.iconContainer(
+                        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                        backgroundColor: Colors.purpleAccent.withValues(alpha: 0.15),
+                        borderRadiusGeometry: BorderRadius.circular(8),
+                        border: Border.all(color: Colors.purpleAccent.withValues(alpha: 0.4)),
+                        child: Text(
+                          '🕐 ${_ZahDnevTr.tr('dodeljenTermin')}: $odobrenoVreme',
+                          style: const TextStyle(
+                              color: Colors.purpleAccent, fontSize: 12, fontWeight: FontWeight.w600),
+                        ),
+                      ),
+                    ),
                 ],
               ),
             ),
