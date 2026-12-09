@@ -156,3 +156,4 @@ remote_*_dump.sql
 .env.admin
 supabase-service/.supabase_watchdog_ok
 supabase-service/*.log*
+*.bak

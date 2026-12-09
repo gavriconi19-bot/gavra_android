@@ -11,10 +11,13 @@ if (-not (Test-Path $Watchdog)) {
     throw "Nedostaje $Watchdog"
 }
 
-$taskArgs = '-NoLogo -NoProfile -NonInteractive -ExecutionPolicy Bypass -WindowStyle Hidden -File "{0}"' -f $Watchdog
+# wscript/run_hidden.vbs: GUI subsystem, nikad ne pravi konzolu -> nema flash prozora
+# (-WindowStyle Hidden kod powershell.exe i dalje blesne conhost svakih 5 min).
+$vbs = Join-Path $ServiceDir "run_hidden.vbs"
+$taskArgs = '"{0}" "{1}"' -f $vbs, $Watchdog
 
 $action = New-ScheduledTaskAction `
-    -Execute "powershell.exe" `
+    -Execute "C:\Windows\System32\wscript.exe" `
     -Argument $taskArgs `
     -WorkingDirectory $ServiceDir
 

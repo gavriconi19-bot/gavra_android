@@ -114,9 +114,10 @@ function Invoke-FullStart {
         $script:taken = $false
     }
     Log "Pokrećem full start_osrm_server.ps1..."
-    Start-Process -FilePath "powershell.exe" `
-        -ArgumentList @("-NoLogo", "-NoProfile", "-NonInteractive", "-ExecutionPolicy", "Bypass", "-WindowStyle", "Hidden", "-File", $StartScript) `
-        -WindowStyle Hidden `
+    # wscript/run_hidden.vbs -> nema konzole pa ni flash prozora (task je interaktivan).
+    $vbs = Join-Path $ServiceDir "run_hidden.vbs"
+    Start-Process -FilePath "wscript.exe" `
+        -ArgumentList @("`"$vbs`"", "`"$StartScript`"") `
         -WorkingDirectory $ServiceDir | Out-Null
 }
 
