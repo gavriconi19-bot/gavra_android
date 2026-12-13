@@ -109,6 +109,13 @@ class V3PrintingService {
               // Zaglavlje
               pw.Center(
                 child: pw.Text(
+                  'Ugovor o prevozu',
+                  style: pw.TextStyle(fontSize: 16, fontWeight: pw.FontWeight.bold),
+                ),
+              ),
+              pw.SizedBox(height: 8),
+              pw.Center(
+                child: pw.Text(
                   'Limo servis "Gavra 013"',
                   style: pw.TextStyle(fontSize: 22, fontWeight: pw.FontWeight.bold),
                 ),
