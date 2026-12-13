@@ -3,6 +3,7 @@ import 'dart:convert';
 
 import 'package:flutter/foundation.dart';
 import 'package:geolocator/geolocator.dart';
+import 'package:permission_handler/permission_handler.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
@@ -567,7 +568,13 @@ Future<V3LocationPrereqResult> v3CheckLocationPrerequisites() async {
     return V3LocationPrereqResult.gpsDisabled;
   }
 
-  final permission = await Geolocator.checkPermission();
+  var permission = await Geolocator.checkPermission();
+  if (permission != LocationPermission.always &&
+      (await Permission.locationAlways.status).isGranted) {
+    // permission_handler fallback — na delu OEM build-ova geolocator vrati
+    // zastareli status posle ručnog grant-a u Settings.
+    permission = LocationPermission.always;
+  }
   if (permission == LocationPermission.denied) {
     return V3LocationPrereqResult.denied;
   }

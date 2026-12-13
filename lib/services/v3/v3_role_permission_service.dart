@@ -24,6 +24,13 @@ class V3RolePermissionService {
   /// true samo ako je OS dozvola Always granted.
   static Future<bool> isDriverAlwaysLocationGranted() async {
     try {
+      // Geolocator je ista provera koju koristi tracking prereq gate
+      // (v3CheckLocationPrerequisites) — primarni source of truth.
+      if (await Geolocator.checkPermission() == LocationPermission.always) {
+        return true;
+      }
+      // permission_handler fallback — na delu OEM build-ova jedan od
+      // plugin-ova vrati zastareli status posle povratka iz Settings-a.
       return (await Permission.locationAlways.status).isGranted;
     } catch (e) {
       debugPrint('[Permissions] isDriverAlwaysLocationGranted greška: $e');
@@ -221,13 +228,14 @@ class V3RolePermissionService {
       if (!context.mounted) return false;
 
       // 2) Always — OS request pa Settings petlja dok ne prođe.
-      var always = await Permission.locationAlways.status;
-      if (!always.isGranted) {
-        always = await Permission.locationAlways.request();
-        debugPrint('[Permissions] Always posle request: $always');
+      var alwaysGranted = await isDriverAlwaysLocationGranted();
+      if (!alwaysGranted) {
+        await Permission.locationAlways.request();
+        alwaysGranted = await isDriverAlwaysLocationGranted();
+        debugPrint('[Permissions] Always posle request: $alwaysGranted');
       }
 
-      while (context.mounted && !always.isGranted) {
+      while (context.mounted && !alwaysGranted) {
         final open = await _showMandatoryDialog(
           context,
           titleKey: 'alwaysTitle',
@@ -236,11 +244,11 @@ class V3RolePermissionService {
         if (!open) return false;
         // Ne zovi ponovo locationAlways.request() — OEM često nudi samo While in use.
         await _openAppSettingsAndWaitForResume();
-        always = await Permission.locationAlways.status;
-        debugPrint('[Permissions] Always posle Settings: $always');
+        alwaysGranted = await _waitForAlwaysGrant();
+        debugPrint('[Permissions] Always posle Settings: $alwaysGranted');
       }
 
-      final ok = context.mounted && always.isGranted;
+      final ok = context.mounted && alwaysGranted;
       if (!ok) {
         debugPrint('[Permissions] Always NIJE odobren — app blokiran za vozača');
       }
@@ -438,13 +446,36 @@ class V3RolePermissionService {
     }
   }
 
+  /// Posle povratka iz App Settings-a čeka da se Always grant zaista vidi.
+  /// Poll dok je app u pozadini (korisnik možda još bira opciju u Settings;
+  /// resumed ume da stigne prerano na EMUI/HarmonyOS), a u foreground-u
+  /// još ~2s dok se status ne sprovede — pa tek onda vrati denied.
+  static Future<bool> _waitForAlwaysGrant() async {
+    var resumedPolls = 0;
+    // ~3min gornja granica — isto kao _waitForResume timeout.
+    for (var i = 0; i < 360; i++) {
+      if (await isDriverAlwaysLocationGranted()) return true;
+      if (WidgetsBinding.instance.lifecycleState == AppLifecycleState.resumed) {
+        if (++resumedPolls > 4) break;
+      } else {
+        resumedPolls = 0;
+      }
+      await Future<void>.delayed(const Duration(milliseconds: 500));
+    }
+    return isDriverAlwaysLocationGranted();
+  }
+
   static Future<void> _waitForResume() async {
     final completer = Completer<void>();
     late final AppLifecycleListener listener;
-    var sawPaused = false;
+    // App već može biti pozadinski kad se listener attach-uje (settings je
+    // već otvoren) — bez ovoga bi se čekalo do timeout-a.
+    var sawPaused =
+        WidgetsBinding.instance.lifecycleState != AppLifecycleState.resumed;
 
     listener = AppLifecycleListener(
       onStateChange: (state) {
+        debugPrint('[Permissions] lifecycle: $state');
         if (state == AppLifecycleState.paused ||
             state == AppLifecycleState.inactive ||
             state == AppLifecycleState.hidden) {
