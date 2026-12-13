@@ -220,7 +220,7 @@ class _V3AdminVozacPozicijaScreenState extends State<V3AdminVozacPozicijaScreen>
               mapController: _mapController,
               options: MapOptions(
                 initialCenter: const ll.LatLng(44.7866, 20.4489), // Beograd default
-                initialZoom: 12,
+                initialZoom: 14,
                 onMapReady: () {
                   _mapReady = true;
                   _applyCacheToState(moveMap: true);
@@ -237,7 +237,7 @@ class _V3AdminVozacPozicijaScreenState extends State<V3AdminVozacPozicijaScreen>
                       Marker(
                         point: _pozicije[vozac.id]!,
                         width: 140,
-                        height: 78,
+                        height: 64,
                         // flutter_map: alignment = gde je WIDGET u odnosu na tačku.
                         // topCenter = ceo marker IZNAD tačke, vrh pina = GPS.
                         // bottomCenter bi ceo marker spustio ISPOD puta.
@@ -247,7 +247,6 @@ class _V3AdminVozacPozicijaScreenState extends State<V3AdminVozacPozicijaScreen>
                         child: _VozacMarker(
                           boja: _isSveza(vozac.id) ? V3CardColorPolicy.vozacColorOr(vozac.boja) : Colors.grey,
                           ime: vozac.imePrezime,
-                          brzinaLabel: _formatSpeed(_brzine[vozac.id]),
                         ),
                       ),
                   ],
@@ -291,18 +290,16 @@ class _V3AdminVozacPozicijaScreenState extends State<V3AdminVozacPozicijaScreen>
   }
 }
 
-/// Marker na mapi: balončić sa imenom + brzinom + pin.
+/// Marker na mapi: balončić sa imenom + pin.
 /// Pin je na dnu kutije; Marker.alignment = topCenter da vrh pina = GPS tačka.
 class _VozacMarker extends StatelessWidget {
   const _VozacMarker({
     required this.boja,
     required this.ime,
-    required this.brzinaLabel,
   });
 
   final Color boja;
   final String ime;
-  final String brzinaLabel;
 
   @override
   Widget build(BuildContext context) {
@@ -320,34 +317,17 @@ class _VozacMarker extends StatelessWidget {
               BoxShadow(color: Colors.black26, blurRadius: 3, offset: Offset(0, 1)),
             ],
           ),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Text(
-                ime,
-                style: const TextStyle(
-                  color: Colors.white,
-                  fontSize: 11,
-                  height: 1.1,
-                  fontWeight: FontWeight.w600,
-                ),
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                textAlign: TextAlign.center,
-              ),
-              Text(
-                brzinaLabel,
-                style: const TextStyle(
-                  color: Colors.white70,
-                  fontSize: 10,
-                  height: 1.1,
-                  fontWeight: FontWeight.w500,
-                ),
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                textAlign: TextAlign.center,
-              ),
-            ],
+          child: Text(
+            ime,
+            style: const TextStyle(
+              color: Colors.white,
+              fontSize: 11,
+              height: 1.1,
+              fontWeight: FontWeight.w600,
+            ),
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            textAlign: TextAlign.center,
           ),
         ),
         // Material location_on ima ~3px praznog ispod vrha igle — spusti glyph
