@@ -528,6 +528,13 @@ const Map<String, Map<String, Map<String, String>>> _widgetsAndUtils = {
       'de': 'Später',
       'zh': '稍后',
     },
+    'refuseWork': {
+      'sr': 'Odbijam',
+      'en': 'Decline',
+      'ru': 'Отказываюсь',
+      'de': 'Ablehnen',
+      'zh': '拒绝',
+    },
   },
   'batteryOptimization': {
     'title': {
