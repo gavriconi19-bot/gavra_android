@@ -6,6 +6,7 @@ import '../l10n/app_translations.dart';
 import '../models/v3_finansije.dart';
 import '../models/v3_kredit.dart';
 import '../screens/v3_dugovi_screen.dart';
+import '../screens/v3_finansije_meseci_screen.dart';
 import '../screens/v3_krediti_screen.dart';
 import '../services/realtime/v3_master_realtime_manager.dart';
 import '../services/v3/v3_finansije_service.dart';
@@ -331,6 +332,10 @@ class _V3FinansijeScreenState extends State<V3FinansijeScreen> {
                       troskovi: iz.trosakMesec,
                       voznjiLabel: '${iz.voznjiMesec} ${_FinTr.tr('uplata')}',
                       color: Colors.green,
+                      onTap: () => Navigator.push(
+                        context,
+                        V3SmoothPageRoute(screen: const V3FinansijeMeseciScreen()),
+                      ),
                     ),
                     const SizedBox(height: 16),
                     _buildPeriodCard(
@@ -341,6 +346,10 @@ class _V3FinansijeScreenState extends State<V3FinansijeScreen> {
                       troskovi: iz.trosakGodina,
                       voznjiLabel: '${iz.voznjiGodina} ${_FinTr.tr('uplata')}',
                       color: Colors.grey,
+                      onTap: () => Navigator.push(
+                        context,
+                        V3SmoothPageRoute(screen: const V3FinansijeMeseciScreen()),
+                      ),
                     ),
                     const SizedBox(height: 16),
                     _buildPeriodCard(
@@ -527,12 +536,13 @@ class _V3FinansijeScreenState extends State<V3FinansijeScreen> {
     required double troskovi,
     required String voznjiLabel,
     required Color color,
+    VoidCallback? onTap,
   }) {
     final neto = prihod - troskovi;
     final isPositive = neto >= 0;
     final netoColor = isPositive ? const Color(0xFF4ADE80) : const Color(0xFFF87171);
 
-    return V3ContainerUtils.iconContainer(
+    final card = V3ContainerUtils.iconContainer(
       backgroundColor: const Color(0xFF1E2235),
       borderRadiusGeometry: BorderRadius.circular(18),
       border: Border.all(color: color.withValues(alpha: 0.4), width: 1.5),
@@ -572,6 +582,10 @@ class _V3FinansijeScreenState extends State<V3FinansijeScreen> {
                           fontWeight: FontWeight.bold,
                           fontSize: 11)),
                 ),
+                if (onTap != null) ...[
+                  const SizedBox(width: 6),
+                  const Icon(Icons.chevron_right, color: Colors.white54, size: 22),
+                ],
               ],
             ),
           ),
@@ -607,6 +621,9 @@ class _V3FinansijeScreenState extends State<V3FinansijeScreen> {
         ],
       ),
     );
+
+    if (onTap == null) return card;
+    return GestureDetector(onTap: onTap, child: card);
   }
 
   Widget _buildTroskoviDetailsList(Map<String, double> poKat) {

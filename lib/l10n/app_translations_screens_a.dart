@@ -1005,6 +1005,36 @@ const Map<String, Map<String, Map<String, String>>> _screensA = {
       'de': 'Wartung',
       'zh': '维护',
     },
+    'bilansPoMesecima': {
+      'sr': 'Bilans po mesecima',
+      'en': 'Monthly balance',
+      'ru': 'Баланс по месяцам',
+      'de': 'Monatliche Bilanz',
+      'zh': '月度结余',
+    },
+    'sviMeseci': {
+      'sr': 'Svi meseci',
+      'en': 'All months',
+      'ru': 'Все месяцы',
+      'de': 'Alle Monate',
+      'zh': '所有月份',
+    },
+    'meseci': {'sr': 'meseci', 'en': 'months', 'ru': 'месяцев', 'de': 'Monate', 'zh': '个月'},
+    'voznji': {'sr': 'vožnji', 'en': 'rides', 'ru': 'поездок', 'de': 'Fahrten', 'zh': '次行程'},
+    'nemaPodataka': {
+      'sr': 'Nema podataka',
+      'en': 'No data',
+      'ru': 'Нет данных',
+      'de': 'Keine Daten',
+      'zh': '无数据',
+    },
+    'troskoviPoKategoriji': {
+      'sr': 'Troškovi po kategoriji',
+      'en': 'Expenses by category',
+      'ru': 'Расходы по категориям',
+      'de': 'Ausgaben nach Kategorie',
+      'zh': '按类别支出',
+    },
   },
   'homeScreen': {
     'appBarNaslov': {
